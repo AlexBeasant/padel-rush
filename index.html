@@ -982,7 +982,7 @@ function drawTitle(){
   seg(gx,ry,[['easy','EASY'],['pro','PRO'],['legend','LEGEND']],diffKey,setDiff,w1);
   seg(gx+w1+16,ry,[[3,'3 GAMES'],[6,'6 GAMES']],matchLen,v=>{matchLen=v;},w2);
   // how to play link
-  const hy=ry+80,hw=300,hx=W/2-hw/2,fresh=!tutDone;
+  const hy=ry+98,hw=300,hx=W/2-hw/2,fresh=!tutDone;
   rr(hx,hy-26,hw,52,16,fresh?'rgba(223,255,58,.16)':'rgba(255,255,255,.1)',fresh?'#dfff3a':'rgba(255,255,255,.6)',2.5);
   ctx.fillStyle=fresh?'#dfff3a':'#ffffff';ctx.beginPath();ctx.arc(hx+34,hy,13,0,6.283);ctx.fill();txt('?',hx+34,hy+1,20,'#0a0f22','center','900');
   txt('HOW TO PLAY',hx+hw/2+14,hy+1,28,fresh?'#dfff3a':'#ffffff','center','900',true);
@@ -990,9 +990,9 @@ function drawTitle(){
   UI.push({x:hx,y:hy-26,w:hw,h:52,act:()=>startTutorial(null)});
   txt(isTouch?'Left thumb moves \u00b7 HIT (hold to charge) \u00b7 LOB':'Move: WASD / arrows \u00b7 Hit: J or Space (hold to charge) \u00b7 Lob: K',W/2,H-24,20,'rgba(255,255,255,.5)','center','600');
   if(isTouch){const fs=canFS&&!document.fullscreenElement,ax=fs?W/2+10:W/2-150;
-    if(fs){rr(W/2-310,hy+40,300,44,14,'rgba(255,255,255,.08)','rgba(255,255,255,.35)',1.5);txt('\u2922  Play full screen',W/2-160,hy+62,22,'#ffffff','center','800');UI.push({x:W/2-310,y:hy+40,w:300,h:44,act:goFull});}
-    rr(ax,hy+40,300,44,14,autoRun?'rgba(223,255,58,.18)':'rgba(255,255,255,.08)',autoRun?'#dfff3a':'rgba(255,255,255,.35)',1.5);txt('Auto-run: '+(autoRun?'ON':'OFF'),ax+150,hy+62,22,autoRun?'#dfff3a':'#ffffff','center','800');UI.push({x:ax,y:hy+40,w:300,h:44,act:toggleAuto});}
-  if(isTouch&&isIOS&&!standalone)txt('Full screen on iPhone: tap Share, then \u201cAdd to Home Screen\u201d',W/2,hy+106,20,'rgba(223,255,58,.85)','center','700');
+    if(fs){rr(W/2-310,hy+36,300,44,14,'rgba(255,255,255,.08)','rgba(255,255,255,.35)',1.5);txt('\u2922  Play full screen',W/2-160,hy+58,22,'#ffffff','center','800');UI.push({x:W/2-310,y:hy+36,w:300,h:44,act:goFull});}
+    rr(ax,hy+36,300,44,14,autoRun?'rgba(223,255,58,.18)':'rgba(255,255,255,.08)',autoRun?'#dfff3a':'rgba(255,255,255,.35)',1.5);txt('Auto-run: '+(autoRun?'ON':'OFF'),ax+150,hy+58,22,autoRun?'#dfff3a':'#ffffff','center','800');UI.push({x:ax,y:hy+36,w:300,h:44,act:toggleAuto});}
+  if(isTouch&&isIOS&&!standalone)txt('Full screen on iPhone: tap Share, then \u201cAdd to Home Screen\u201d',W/2,hy+94,20,'rgba(223,255,58,.85)','center','700');
   if(best>0)txt('Matches won: '+best,W-24,24,19,'rgba(223,255,58,.8)','right','800');
   if(blitzBest>0)txt('Best Blitz: '+fmt(blitzBest),24,24,19,'rgba(223,255,58,.8)','left','800');
 }
