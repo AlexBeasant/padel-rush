@@ -383,13 +383,16 @@ function sendChallenge(){
   if(isTouch&&navigator.share){navigator.share({title:'Padel Rush challenge',text}).then(()=>{smEl.textContent='Challenge sent.';}).catch(()=>{try{navigator.clipboard.writeText(text).then(copied,manual);}catch(e){manual();}});return;}
   try{navigator.clipboard.writeText(text).then(copied,manual);}catch(e){manual();}
 }
+let panelBottom=0;
 function placeShare(){
   const lob=screen==='lobby'&&LIVE.role==='host'&&LIVE.code&&!LIVE.err;
   if(screen!=='chres'&&!lob){if(shareEl.style.display!=='none')shareEl.style.display='none';shareEl.dataset.m='';return;}
   if(lob&&shareEl.dataset.m!=='lobby'){shareEl.dataset.m='lobby';shareEl.style.display='flex';nmEl.value=myName;smEl.textContent='';sbEl.textContent='Copy invite link';inviteLink();}
   if(!lob&&shareEl.dataset.m!=='chres'){shareEl.dataset.m='chres';sbEl.textContent='Send challenge';}
-  const r=cv.getBoundingClientRect(),w=Math.max(300,600*SC);
-  shareEl.style.left=(r.left+r.width/2-w/2)+'px';shareEl.style.top=(r.top+(lob?286:392)*SC)+'px';shareEl.style.width=w+'px';
+  const r=cv.getBoundingClientRect(),ps=clamp(SC,.7,1),top=lob?286:392;
+  shareEl.style.width='600px';shareEl.style.transformOrigin='0 0';shareEl.style.transform='scale('+ps+')';
+  shareEl.style.left=(r.left+r.width/2-300*ps)+'px';shareEl.style.top=(r.top+top*SC)+'px';
+  panelBottom=top+(shareEl.offsetHeight||130)*ps/SC;
 }
 
 // ================= live play =================
@@ -507,9 +510,11 @@ function drawLobby(){
   if(LIVE.err){txt(LIVE.err,W/2,230,28,'#ff9a6b','center','700');btn(W/2-120,300,240,60,'MENU',false,leaveLive,28);return;}
   txt(LIVE.status,W/2,200,26,'#d9e4ff','center','600');
   if(LIVE.role==='host'&&LIVE.code){txt('Your name, so your friend knows who it is:',W/2,262,20,'rgba(255,255,255,.7)','center','700');
-    txt('Waiting for your friend'+'.'.repeat(1+Math.floor(clock*2)%3),W/2,470,26,'#dfff3a','center','700');}
-  txt('You each get a computer partner. Move, then hit with J or Space (or HIT); lob with K (or LOB).',W/2,540,20,'rgba(255,255,255,.6)','center','600');
-  btn(W/2-120,580,240,56,'CANCEL',false,leaveLive,26);
+  }
+  const ly=LIVE.role==='host'&&LIVE.code?Math.max(470,panelBottom+34):470;
+  if(LIVE.role==='host'&&LIVE.code)txt('Waiting for your friend'+'.'.repeat(1+Math.floor(clock*2)%3),W/2,Math.min(ly,H-170),26,'#dfff3a','center','700');
+  txt('You each get a computer partner. Keep this page open.',W/2,Math.min(ly+52,H-118),20,'rgba(255,255,255,.6)','center','600');
+  btn(W/2-120,Math.min(ly+86,H-76),240,56,'CANCEL',false,leaveLive,26);
 }
 
 // ================= audio =================
@@ -977,27 +982,30 @@ function drawTitle(){
   seg(gx,ry,[['easy','EASY'],['pro','PRO'],['legend','LEGEND']],diffKey,setDiff,w1);
   seg(gx+w1+16,ry,[[3,'3 GAMES'],[6,'6 GAMES']],matchLen,v=>{matchLen=v;},w2);
   // how to play link
-  const hy=ry+76;txt(tutDone?'How to play':'New? Learn to play (1 min)',W/2,hy,24,tutDone?'rgba(255,255,255,.75)':'#dfff3a','center','700');
-  ctx.font='700 24px '+FONT;const lw=ctx.measureText(tutDone?'How to play':'New? Learn to play (1 min)').width;ctx.fillStyle=tutDone?'rgba(255,255,255,.4)':'rgba(223,255,58,.6)';ctx.fillRect(W/2-lw/2,hy+15,lw,2);
-  UI.push({x:W/2-lw/2-12,y:hy-22,w:lw+24,h:44,act:()=>startTutorial(null)});
+  const hy=ry+80,hw=300,hx=W/2-hw/2,fresh=!tutDone;
+  rr(hx,hy-26,hw,52,16,fresh?'rgba(223,255,58,.16)':'rgba(255,255,255,.1)',fresh?'#dfff3a':'rgba(255,255,255,.6)',2.5);
+  ctx.fillStyle=fresh?'#dfff3a':'#ffffff';ctx.beginPath();ctx.arc(hx+34,hy,13,0,6.283);ctx.fill();txt('?',hx+34,hy+1,20,'#0a0f22','center','900');
+  txt('HOW TO PLAY',hx+hw/2+14,hy+1,28,fresh?'#dfff3a':'#ffffff','center','900',true);
+  if(fresh)txt('1-minute guide',hx+hw+14,hy+1,18,'rgba(223,255,58,.8)','left','700');
+  UI.push({x:hx,y:hy-26,w:hw,h:52,act:()=>startTutorial(null)});
   txt(isTouch?'Left thumb moves \u00b7 HIT (hold to charge) \u00b7 LOB':'Move: WASD / arrows \u00b7 Hit: J or Space (hold to charge) \u00b7 Lob: K',W/2,H-24,20,'rgba(255,255,255,.5)','center','600');
   if(isTouch){const fs=canFS&&!document.fullscreenElement,ax=fs?W/2+10:W/2-150;
-    if(fs){rr(W/2-310,hy+30,300,44,14,'rgba(255,255,255,.08)','rgba(255,255,255,.35)',1.5);txt('\u2922  Play full screen',W/2-160,hy+52,22,'#ffffff','center','800');UI.push({x:W/2-310,y:hy+30,w:300,h:44,act:goFull});}
-    rr(ax,hy+30,300,44,14,autoRun?'rgba(223,255,58,.18)':'rgba(255,255,255,.08)',autoRun?'#dfff3a':'rgba(255,255,255,.35)',1.5);txt('Auto-run: '+(autoRun?'ON':'OFF'),ax+150,hy+52,22,autoRun?'#dfff3a':'#ffffff','center','800');UI.push({x:ax,y:hy+30,w:300,h:44,act:toggleAuto});}
-  if(isTouch&&isIOS&&!standalone)txt('Full screen on iPhone: tap Share, then \u201cAdd to Home Screen\u201d',W/2,hy+100,20,'rgba(223,255,58,.85)','center','700');
+    if(fs){rr(W/2-310,hy+40,300,44,14,'rgba(255,255,255,.08)','rgba(255,255,255,.35)',1.5);txt('\u2922  Play full screen',W/2-160,hy+62,22,'#ffffff','center','800');UI.push({x:W/2-310,y:hy+40,w:300,h:44,act:goFull});}
+    rr(ax,hy+40,300,44,14,autoRun?'rgba(223,255,58,.18)':'rgba(255,255,255,.08)',autoRun?'#dfff3a':'rgba(255,255,255,.35)',1.5);txt('Auto-run: '+(autoRun?'ON':'OFF'),ax+150,hy+62,22,autoRun?'#dfff3a':'#ffffff','center','800');UI.push({x:ax,y:hy+40,w:300,h:44,act:toggleAuto});}
+  if(isTouch&&isIOS&&!standalone)txt('Full screen on iPhone: tap Share, then \u201cAdd to Home Screen\u201d',W/2,hy+106,20,'rgba(223,255,58,.85)','center','700');
   if(best>0)txt('Matches won: '+best,W-24,24,19,'rgba(223,255,58,.8)','right','800');
   if(blitzBest>0)txt('Best Blitz: '+fmt(blitzBest),24,24,19,'rgba(223,255,58,.8)','left','800');
 }
 function drawChallengeMenu(){
   overlay(.72);drawLogo(110);
   txt('Challenge a friend',W/2,214,40,'#ffffff','center','900',true);
-  const cw=400,ch=230,cy=264,gap=40,x1=W/2-cw-gap/2,x2=W/2+gap/2;
-  const card=(x,col,title,lines,act)=>{rr(x,cy,cw,ch,22,'rgba(6,10,26,.75)',col,3);txt(title,x+cw/2,cy+52,38,'#ffffff','center','900',true);
-    lines.forEach((l,i)=>txt(l,x+cw/2,cy+102+i*30,23,'rgba(255,255,255,.8)','center','600'));
+  const cw=400,ch=250,cy=262,gap=40,x1=W/2-cw-gap/2,x2=W/2+gap/2;
+  const card=(x,col,title,lines,act)=>{rr(x,cy,cw,ch,22,'rgba(6,10,26,.75)',col,3);txt(title,x+cw/2,cy+52,34,'#ffffff','center','900',true);
+    lines.forEach((l,i)=>txt(l,x+cw/2,cy+104+i*32,23,'rgba(255,255,255,.8)','center','600'));
     rr(x+cw/2-110,cy+ch-62,220,46,14,col);txt('START',x+cw/2,cy+ch-38,26,'#0a0f22','center','900',true);UI.push({x,y:cy,w:cw,h:ch,act});};
-  card(x1,'#a67bff','PLAY LIVE',['Send a link, play now','in real time, 1 v 1','(each with a computer partner)'],hostLive);
-  card(x2,'#ff6a3d','SCORE CHALLENGE',['Play a 2-minute Blitz,','then send your score.','They try to beat it later.'],startBlitz);
-  btn(W/2-110,560,220,54,'BACK',false,()=>{screen='title';},26);
+  card(x1,'#a67bff','PLAY LIVE',['Send a link and play','each other right now'],hostLive);
+  card(x2,'#ff6a3d','SCORE CHALLENGE',['Play a 2-minute Blitz,','send your score to beat'],startBlitz);
+  btn(W/2-110,566,220,54,'BACK',false,()=>{screen='title';},26);
 }
 function drawOver(){
   overlay(.62);
@@ -1028,7 +1036,7 @@ function drawChallengeResult(){
   txt(line,W/2,274,38,col,'center','800');
   txt('Points won '+b.won+'  \u00b7  Perfect hits '+b.perfect+'  \u00b7  Smashes '+b.smash+(b.por?'  \u00b7  Out of court '+b.por:''),W/2,318,22,'rgba(255,255,255,.7)','center','600');
   txt(inc?'Send your score back:':'Challenge a friend to beat it:',W/2,364,22,'rgba(255,255,255,.85)','center','800');
-  btn(W/2-380,560,240,60,'SHARE IMAGE',false,shareCard,28);btn(W/2-120,560,240,60,'PLAY AGAIN',false,startBlitz,28);btn(W/2+140,560,240,60,'MENU',false,toMenu,28);drawShareNote();
+  const by=Math.min(H-70,Math.max(560,panelBottom+20));btn(W/2-380,by,240,60,'SHARE IMAGE',false,shareCard,28);btn(W/2-120,by,240,60,'PLAY AGAIN',false,startBlitz,28);btn(W/2+140,by,240,60,'MENU',false,toMenu,28);drawShareNote();
 }
 function cardInfo(){
   const nm=cap(myName);
