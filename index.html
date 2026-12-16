@@ -314,6 +314,8 @@ function ctrl(slot){
   return{x,y,hit:HITK.some(c=>pressed.has(c)),hitUp:HITK.some(c=>released.has(c)),lob:LOBK.some(c=>pressed.has(c)),held:HITK.some(c=>keys[c])};
 }
 let isTouch=false;
+let autoRun=false;try{autoRun=localStorage.getItem('padelrush_auto')==='1';}catch(e){}
+function toggleAuto(){autoRun=!autoRun;try{localStorage.setItem('padelrush_auto',autoRun?'1':'0');}catch(e){}}
 let handsT=0,handsSeen=0;try{handsSeen=+localStorage.getItem('padelrush_hands')||0;}catch(e){}
 const joyR=()=>clamp(62/Math.max(SC,.2),70,150);const joy={id:null,ox:0,oy:0,x:0,y:0};
 const BTN_HIT={x:W-128,y:H-140,r:66},BTN_LOB={x:W-270,y:H-82,r:48};
@@ -597,7 +599,7 @@ function humanUpdate(p,dt){
 }
 const approaching=p=>((p.x-ball.x)*ball.vx+(p.y-ball.y)*ball.vy)>0;
 function assistVec(p){
-  if(!isTouch||joy.id!==null||tut||state!=='rally'||R.lastTeam===p.team)return null;
+  if(!autoRun||!isTouch||joy.id!==null||tut||state!=='rally'||R.lastTeam===p.team)return null;
   const pl=planFor(p);if(!pl||!pl.mine)return null;
   const dx=pl.x-p.x,dy=pl.y-p.y,d=Math.hypot(dx,dy);if(d<.2)return{x:0,y:0};
   const k=Math.min(1,d/.8)*.9;return{x:dx/d*k,y:dy/d*k};
@@ -938,10 +940,10 @@ function drawHUD(){
     if(joy.id!==null){ctx.fillStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.arc(joy.ox,joy.oy,joyR(),0,6.283);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.arc(joy.ox+joy.x*joyR(),joy.oy-joy.y*joyR(),joyR()*.42,0,6.283);ctx.fill();}
     if(handsT>0&&!tut){handsT-=1/60;const a=Math.min(1,handsT/1.2);ctx.globalAlpha=a;
       rr(16,H*.5,W/2-40,H*.5-16,20,'rgba(61,123,255,.16)','rgba(255,255,255,.5)',2);rr(W/2+24,H*.5,W/2-40,H*.5-16,20,'rgba(255,106,61,.16)','rgba(255,255,255,.5)',2);
-      txt('LEFT THUMB',W/4,H*.5+46,34,'#ffffff','center','900',true,'rgba(0,0,0,.6)',6);txt('drag to move',W/4,H*.5+84,24,'#ffffff','center','700',false,'rgba(0,0,0,.6)',5);txt('(or let it auto-move)',W/4,H*.5+114,20,'rgba(255,255,255,.8)','center','600',false,'rgba(0,0,0,.6)',4);
+      txt('LEFT THUMB',W/4,H*.5+46,34,'#ffffff','center','900',true,'rgba(0,0,0,.6)',6);txt('drag to move',W/4,H*.5+84,24,'#ffffff','center','700',false,'rgba(0,0,0,.6)',5);txt(autoRun?'(auto-run is on)':'(auto-run: in the menu)',W/4,H*.5+114,20,'rgba(255,255,255,.8)','center','600',false,'rgba(0,0,0,.6)',4);
       txt('RIGHT THUMB',W*.75-150,H*.5+46,34,'#ffffff','center','900',true,'rgba(0,0,0,.6)',6);txt('HIT  \u00b7  LOB',W*.75-150,H*.5+84,24,'#ffffff','center','700',false,'rgba(0,0,0,.6)',5);txt('hold HIT to charge',W*.75-150,H*.5+114,20,'rgba(255,255,255,.8)','center','600',false,'rgba(0,0,0,.6)',4);
       ctx.globalAlpha=1;}
-    else txt(tut?'drag here to move':'auto-moves to the ball \u00b7 drag here to steer',28,H-36,21,'rgba(255,255,255,.45)','left','600');
+    else txt(tut||!autoRun?'drag here to move':'auto-run on \u00b7 drag here to steer',28,H-36,21,'rgba(255,255,255,.45)','left','600');
     for(const [b,l,c] of [[BTN_HIT,'HIT','rgba(255,106,61,.85)'],[BTN_LOB,'LOB','rgba(166,123,255,.8)']]){ctx.fillStyle=c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3;ctx.stroke();txt(l,b.x,b.y+2,b.r*.6,'#ffffff','center','900',true);}
     txt('hold to charge',BTN_HIT.x,BTN_HIT.y+BTN_HIT.r+16,17,'rgba(255,255,255,.55)','center','600');
   }
@@ -979,8 +981,10 @@ function drawTitle(){
   ctx.font='700 24px '+FONT;const lw=ctx.measureText(tutDone?'How to play':'New? Learn to play (1 min)').width;ctx.fillStyle=tutDone?'rgba(255,255,255,.4)':'rgba(223,255,58,.6)';ctx.fillRect(W/2-lw/2,hy+15,lw,2);
   UI.push({x:W/2-lw/2-12,y:hy-22,w:lw+24,h:44,act:()=>startTutorial(null)});
   txt(isTouch?'Left thumb moves \u00b7 HIT (hold to charge) \u00b7 LOB':'Move: WASD / arrows \u00b7 Hit: J or Space (hold to charge) \u00b7 Lob: K',W/2,H-24,20,'rgba(255,255,255,.5)','center','600');
-  if(isTouch&&canFS&&!document.fullscreenElement){rr(W/2-150,hy+30,300,44,14,'rgba(255,255,255,.08)','rgba(255,255,255,.35)',1.5);txt('\u2922  Play full screen',W/2,hy+52,22,'#ffffff','center','800');UI.push({x:W/2-150,y:hy+30,w:300,h:44,act:goFull});}
-  else if(isTouch&&isIOS&&!standalone)txt('Full screen on iPhone: tap Share, then \u201cAdd to Home Screen\u201d',W/2,hy+48,20,'rgba(223,255,58,.85)','center','700');
+  if(isTouch){const fs=canFS&&!document.fullscreenElement,ax=fs?W/2+10:W/2-150;
+    if(fs){rr(W/2-310,hy+30,300,44,14,'rgba(255,255,255,.08)','rgba(255,255,255,.35)',1.5);txt('\u2922  Play full screen',W/2-160,hy+52,22,'#ffffff','center','800');UI.push({x:W/2-310,y:hy+30,w:300,h:44,act:goFull});}
+    rr(ax,hy+30,300,44,14,autoRun?'rgba(223,255,58,.18)':'rgba(255,255,255,.08)',autoRun?'#dfff3a':'rgba(255,255,255,.35)',1.5);txt('Auto-run: '+(autoRun?'ON':'OFF'),ax+150,hy+52,22,autoRun?'#dfff3a':'#ffffff','center','800');UI.push({x:ax,y:hy+30,w:300,h:44,act:toggleAuto});}
+  if(isTouch&&isIOS&&!standalone)txt('Full screen on iPhone: tap Share, then \u201cAdd to Home Screen\u201d',W/2,hy+100,20,'rgba(223,255,58,.85)','center','700');
   if(best>0)txt('Matches won: '+best,W-24,24,19,'rgba(223,255,58,.8)','right','800');
   if(blitzBest>0)txt('Best Blitz: '+fmt(blitzBest),24,24,19,'rgba(223,255,58,.8)','left','800');
 }
@@ -1066,7 +1070,7 @@ function shareCard(){
   },'image/png');
 }
 function drawShareNote(){if(shareNoteT>0&&shareNote){shareNoteT-=1/60;txt(shareNote,W/2,H-40,24,'#dfff3a','center','700',false,'rgba(0,0,0,.6)',5);}}
-function drawPause(){overlay(.6);txt('PAUSED',W/2,240,110,'#ffffff','center','900',true,'#0a0f22',12);btn(W/2-250,330,240,64,'RESUME',true,togglePause,30);btn(W/2+10,330,240,64,'QUIT',false,toMenu,30);txt('P or Esc to resume · M to mute',W/2,440,22,'rgba(255,255,255,.6)','center','600');}
+function drawPause(){overlay(.6);if(isTouch)btn(W/2-150,420,300,54,'AUTO-RUN: '+(autoRun?'ON':'OFF'),autoRun,toggleAuto,24);txt('PAUSED',W/2,240,110,'#ffffff','center','900',true,'#0a0f22',12);btn(W/2-250,330,240,64,'RESUME',true,togglePause,30);btn(W/2+10,330,240,64,'QUIT',false,toMenu,30);if(!isTouch)txt('P or Esc to resume · M to mute',W/2,440,22,'rgba(255,255,255,.6)','center','600');}
 
 function render(){
   UI=[];placeShare();ctx.setTransform(SC*DPR,0,0,SC*DPR,0,0);
